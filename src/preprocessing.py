@@ -88,3 +88,16 @@ def standardise_text(data, cols):
     for col in cols:
         data[col] = data[col].str.strip().str.title()
     return data
+
+def fill_alcohol_none(data):
+    """
+    Treat missing Alcohol_Consumption as 'None' (non-drinker).
+
+    The variable has no 'None' category, so a blank most plausibly means the
+    patient does not drink. An indicator column (Alcohol_Missing) is kept so
+    that this assumption remains transparent and can be checked later.
+    """
+    data = data.copy()
+    data["Alcohol_Missing"] = data["Alcohol_Consumption"].isna().astype(int)
+    data["Alcohol_Consumption"] = data["Alcohol_Consumption"].fillna("None")
+    return data
