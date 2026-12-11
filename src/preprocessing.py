@@ -101,3 +101,23 @@ def fill_alcohol_none(data):
     data["Alcohol_Missing"] = data["Alcohol_Consumption"].isna().astype(int)
     data["Alcohol_Consumption"] = data["Alcohol_Consumption"].fillna("None")
     return data
+
+def impute_numeric_by_group(data, cols, group_cols=("Gender",)):
+    """
+    Fill missing numeric values with the median of similar patients
+    (same gender and 10-year age band). Falls back to the overall median.
+
+    The Hypertension outcome is deliberately NOT used for grouping, because
+    that would artificially strengthen differences between hypertensive and
+    non-hypertensive patients.
+    """
+    data = data.copy()
+    age_band = pd.cut(data["Age"], bins=[17, 29, 39, 49, 59, 69, 120])
+    groups = [data[c] for c in group_cols] + [age_band]
+
+    for col in cols:
+        n_missing = data[col].isna().sum()
+        group_median = data.groupby(groups, observed=True)[col].transform("median")
+        data[col] = data[col].fillna(group_median).fillna(data[col].median())
+        print(f"{col}: {n_missing} values imputed")
+    return data
