@@ -1,0 +1,90 @@
+"""
+preprocessing.py
+----------------
+Reusable data-loading, cleaning and feature-engineering functions for the
+CMP7005 Hypertension Risk Analytics project.
+
+Both the analysis notebook and the Streamlit app import from this file, so the
+same preprocessing decisions are applied everywhere.
+
+No scaling or normalisation is applied: values stay on their original clinical
+scale so they remain interpretable during EDA.
+"""
+
+import pandas as pd
+import numpy as np
+
+# ---------------------------------------------------------------------------
+# Column groups
+# ---------------------------------------------------------------------------
+NUMERIC_COLS = [
+    "Age", "BMI", "Waist_Circumference_cm", "Sleep_Hours",
+    "Creatinine_mg_dL", "Fasting_Glucose_mg_dL", "Cholesterol_mg_dL",
+    "Systolic_BP_mmHg", "Diastolic_BP_mmHg",
+]
+
+CATEGORICAL_COLS = [
+    "Gender", "Salt_Intake", "Physical_Activity", "Alcohol_Consumption",
+    "Smoking_Status", "Stress_Level", "Family_History_HTN",
+    "BP_Category", "Hypertension",
+]
+
+
+# ---------------------------------------------------------------------------
+# 1. Loading
+# ---------------------------------------------------------------------------
+def load_data(path):
+    """Load the dataset from a CSV file. Returns None if the file is missing."""
+    try:
+        data = pd.read_csv(path)
+        print(f"Loaded {data.shape[0]} rows and {data.shape[1]} columns from {path}")
+        return data
+    except FileNotFoundError:
+        print(f"File not found: {path}")
+        return None
+
+
+# ---------------------------------------------------------------------------
+# 2. Quality checks
+# ---------------------------------------------------------------------------
+def missing_summary(data):
+    """Return a table of missing-value counts and percentages per column."""
+    summary = pd.DataFrame({
+        "Missing_Count": data.isna().sum(),
+        "Missing_Percent": (data.isna().mean() * 100).round(2),
+    })
+    return summary[summary["Missing_Count"] > 0].sort_values(
+        "Missing_Count", ascending=False)
+
+
+def iqr_outlier_summary(data, cols):
+    """Count values outside 1.5 x IQR for each numeric column."""
+    rows = []
+    for col in cols:
+        q1, q3 = data[col].quantile([0.25, 0.75])
+        iqr = q3 - q1
+        lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+        n_out = ((data[col] < lower) | (data[col] > upper)).sum()
+        rows.append({"Variable": col, "Lower_Fence": round(lower, 2),
+                     "Upper_Fence": round(upper, 2), "Outliers": int(n_out),
+                     "Min": data[col].min(), "Max": data[col].max()})
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# 3. Cleaning
+# ---------------------------------------------------------------------------
+def remove_duplicates(data):
+    """Drop exact duplicate rows and report how many were removed."""
+    before = len(data)
+    data = data.drop_duplicates().reset_index(drop=True)
+    print(f"Duplicates removed: {before - len(data)}")
+    return data
+
+
+def standardise_text(data, cols):
+    """Strip extra spaces and use consistent Title Case for text categories."""
+    data = data.copy()
+    for col in cols:
+        data[col] = data[col].str.strip().str.title()
+    return data
