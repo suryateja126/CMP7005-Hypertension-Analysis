@@ -121,3 +121,13 @@ def impute_numeric_by_group(data, cols, group_cols=("Gender",)):
         data[col] = data[col].fillna(group_median).fillna(data[col].median())
         print(f"{col}: {n_missing} values imputed")
     return data
+
+def impute_categorical_mode(data, cols):
+    """Fill missing categorical values with the most frequent category (mode)."""
+    data = data.copy()
+    for col in cols:
+        n_missing = data[col].isna().sum()
+        mode_value = data[col].mode()[0]
+        data[col] = data[col].fillna(mode_value)
+        print(f"{col}: {n_missing} missing values filled with '{mode_value}'")
+    return data
