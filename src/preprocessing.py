@@ -164,3 +164,18 @@ def encode_ordinal(data, levels=ORDINAL_LEVELS):
         data[col] = pd.Categorical(data[col], categories=order, ordered=True)
         data[col + "_Ord"] = data[col].cat.codes
     return data
+
+AGE_BINS = [18, 30, 40, 50, 60, 70, 120]
+AGE_LABELS = ["18-29", "30-39", "40-49", "50-59", "60-69", "70+"]
+
+
+def add_age_group(data):
+    """
+    Group age into clinically familiar 10-year bands (18-29 ... 70+).
+    right=False means each band includes its lower bound, so an age of
+    29.9 falls in '18-29' and exactly 30.0 falls in '30-39'.
+    """
+    data = data.copy()
+    data["Age_Group"] = pd.cut(data["Age"], bins=AGE_BINS, labels=AGE_LABELS,
+                               right=False)
+    return data
