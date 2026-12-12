@@ -142,3 +142,25 @@ def encode_binary(data):
     data["Family_History_Flag"] = (data["Family_History_HTN"] == "Yes").astype(int)
     data["Male_Flag"] = (data["Gender"] == "Male").astype(int)
     return data
+
+# Ordered levels for ordinal variables (lowest -> highest)
+ORDINAL_LEVELS = {
+    "Salt_Intake": ["Low", "Normal", "High", "Very High"],
+    "Physical_Activity": ["Sedentary", "Light", "Moderate", "Active"],
+    "Alcohol_Consumption": ["None", "Occasional", "Moderate", "Heavy"],
+    "Smoking_Status": ["Never", "Former", "Current"],
+    "Stress_Level": ["Low", "Moderate", "High", "Very High"],
+}
+
+
+def encode_ordinal(data, levels=ORDINAL_LEVELS):
+    """
+    Convert ordinal text columns to ordered categories (so charts show them in
+    the right order) and add a numeric *_Ord column (0, 1, 2, ...) for
+    correlation analysis. The original labels are kept.
+    """
+    data = data.copy()
+    for col, order in levels.items():
+        data[col] = pd.Categorical(data[col], categories=order, ordered=True)
+        data[col + "_Ord"] = data[col].cat.codes
+    return data
