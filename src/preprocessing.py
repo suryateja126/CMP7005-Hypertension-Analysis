@@ -220,3 +220,63 @@ def add_bp_features(data):
     data["Pulse_Pressure"] = data["Systolic_BP_mmHg"] - data["Diastolic_BP_mmHg"]
     data["MAP"] = (data["Diastolic_BP_mmHg"] + data["Pulse_Pressure"] / 3).round(1)
     return data
+
+def add_metabolic_categories(data):
+    """
+    Fasting glucose bands (mg/dL): Normal <100, Prediabetes range 100-125,
+    Diabetes range >=126.
+    Total cholesterol bands (mg/dL): Desirable <200, Borderline high 200-239,
+    High >=240.
+    """
+    data = data.copy()
+    data["Glucose_Category"] = pd.cut(
+        data["Fasting_Glucose_mg_dL"], bins=[0, 100, 126, 1000],
+        labels=["Normal", "Prediabetes range", "Diabetes range"], right=False)
+    data["Cholesterol_Category"] = pd.cut(
+        data["Cholesterol_mg_dL"], bins=[0, 200, 240, 1000],
+        labels=["Desirable", "Borderline high", "High"], right=False)
+    return data
+
+
+def add_lifestyle_risk_score(data):
+    """
+    Count of unhealthy lifestyle factors (0-6): high/very high salt, sedentary,
+    heavy alcohol, current smoker, high/very high stress, sleep under 6 hours.
+    A simple descriptive score for exploring combined risk; it is NOT a
+    validated clinical tool.
+    """
+    data = data.copy()
+    flags = pd.DataFrame({
+        "high_salt": data["Salt_Intake"].isin(["High", "Very High"]),
+        "sedentary": data["Physical_Activity"] == "Sedentary",
+        "heavy_alcohol": data["Alcohol_Consumption"] == "Heavy",
+        "current_smoker": data["Smoking_Status"] == "Current",
+        "high_stress": data["Stress_Level"].isin(["High", "Very High"]),
+        "short_sleep": data["Sleep_Hours"] < 6,
+    })
+    data["Lifestyle_Risk_Score"] = flags.sum(axis=1).astype(int)
+    return data
+
+
+# ---------------------------------------------------------------------------
+# Full pipeline (used by the Streamlit app)
+# ---------------------------------------------------------------------------
+def preprocess(raw):
+    """Apply every cleaning and feature-engineering step in the same order
+    as the notebook, and return the analysis-ready DataFrame."""
+    data = remove_duplicates(raw)
+    data = standardise_text(data, CATEGORICAL_COLS)
+    data = fill_alcohol_none(data)
+    data = impute_numeric_by_group(
+        data, ["Waist_Circumference_cm", "Sleep_Hours", "Creatinine_mg_dL",
+               "Fasting_Glucose_mg_dL", "Cholesterol_mg_dL"])
+    data = impute_categorical_mode(data, ["Salt_Intake", "Stress_Level"])
+    data = encode_binary(data)
+    data = encode_ordinal(data)
+    data = add_age_group(data)
+    data = add_bmi_category(data)
+    data = add_waist_risk(data)
+    data = add_bp_features(data)
+    data = add_metabolic_categories(data)
+    data = add_lifestyle_risk_score(data)
+    return data
