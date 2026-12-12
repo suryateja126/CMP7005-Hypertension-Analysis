@@ -131,3 +131,14 @@ def impute_categorical_mode(data, cols):
         data[col] = data[col].fillna(mode_value)
         print(f"{col}: {n_missing} missing values filled with '{mode_value}'")
     return data
+
+def encode_binary(data):
+    """
+    Create 0/1 versions of the binary variables. The original text columns
+    are kept for readable charts; the flags are used for calculations.
+    """
+    data = data.copy()
+    data["HTN_Flag"] = (data["Hypertension"] == "Yes").astype(int)
+    data["Family_History_Flag"] = (data["Family_History_HTN"] == "Yes").astype(int)
+    data["Male_Flag"] = (data["Gender"] == "Male").astype(int)
+    return data
