@@ -206,3 +206,17 @@ def add_waist_risk(data):
     data["Waist_Risk"] = pd.Categorical(
         data["Waist_Risk"], categories=["Low", "Increased", "High"], ordered=True)
     return data
+
+def add_bp_features(data):
+    """
+    Pulse pressure (PP) = systolic - diastolic: a marker of arterial stiffness.
+    Mean arterial pressure (MAP) = diastolic + PP / 3: the average pressure
+    in the arteries during one heartbeat.
+
+    Both are derived from BP, so they DESCRIBE blood pressure patterns and are
+    not treated as risk factors for hypertension.
+    """
+    data = data.copy()
+    data["Pulse_Pressure"] = data["Systolic_BP_mmHg"] - data["Diastolic_BP_mmHg"]
+    data["MAP"] = (data["Diastolic_BP_mmHg"] + data["Pulse_Pressure"] / 3).round(1)
+    return data
