@@ -179,3 +179,30 @@ def add_age_group(data):
     data["Age_Group"] = pd.cut(data["Age"], bins=AGE_BINS, labels=AGE_LABELS,
                                right=False)
     return data
+
+def add_bmi_category(data):
+    """WHO adult BMI categories: <18.5, 18.5-24.9, 25-29.9, >=30."""
+    data = data.copy()
+    data["BMI_Category"] = pd.cut(
+        data["BMI"], bins=[0, 18.5, 25, 30, 100],
+        labels=["Underweight", "Healthy", "Overweight", "Obese"], right=False)
+    return data
+
+
+def add_waist_risk(data):
+    """
+    Sex-specific waist circumference risk (WHO / NICE thresholds):
+      men:   <94 cm low, 94-101.9 increased, >=102 high
+      women: <80 cm low, 80-87.9 increased, >=88 high
+    """
+    data = data.copy()
+    male = data["Gender"] == "Male"
+    waist = data["Waist_Circumference_cm"]
+    conditions = [
+        (male & (waist >= 102)) | (~male & (waist >= 88)),
+        (male & (waist >= 94)) | (~male & (waist >= 80)),
+    ]
+    data["Waist_Risk"] = np.select(conditions, ["High", "Increased"], default="Low")
+    data["Waist_Risk"] = pd.Categorical(
+        data["Waist_Risk"], categories=["Low", "Increased", "High"], ordered=True)
+    return data
