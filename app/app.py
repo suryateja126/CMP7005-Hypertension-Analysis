@@ -46,7 +46,19 @@ raw_df, df = load_and_prepare(DATA_PATH)
 st.sidebar.title("🩺 Hypertension Risk Explorer")
 page = st.sidebar.radio("Go to", ["Home", "Data Overview", "Explore Risk Factors"])
 st.sidebar.markdown("---")
-st.sidebar.caption("CMP7005 PRAC1 · Educational tool only")
+st.sidebar.warning(
+    "**Not a diagnostic tool.** Shows population patterns only and must not be "
+    "used to diagnose, predict or treat individual patients."
+)
+st.sidebar.caption("CMP7005 PRAC1 · Kapuluru Surya Teja · Data: anonymised clinic records")
+
+# Disclaimer shown at the top of every page
+st.error(
+    "**Educational decision-support tool only.** It is not a diagnostic or "
+    "prediction tool. Patterns show associations in this population, not causes. "
+    "Clinical decisions must follow professional judgement and NICE guidance.",
+    icon=None,
+)
 
 # ---------------------------------------------------------------------------
 # Pages
@@ -58,6 +70,7 @@ if page == "Home":
         "and clinical factors are associated with hypertension in an anonymised "
         f"population of **{len(df):,} primary care patients**."
     )
+
     st.subheader("How to use")
     st.markdown(
         "- **Data Overview:** key figures about the patient population and how "
@@ -66,6 +79,17 @@ if page == "Home":
         "rates across different factors."
     )
 
+    st.subheader("Key patterns in this population")
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Age 70+ vs 18-29", "63.2% vs 13.8%", help="Hypertension prevalence")
+    k2.metric("Very high vs low salt", "53.9% vs 18.3%", help="Hypertension prevalence")
+    k3.metric("Sedentary vs active", "49.3% vs 18.9%", help="Hypertension prevalence")
+    st.markdown(
+        "- Prevalence rises with **age**, **salt intake**, **excess weight** and "
+        "**inactivity**, and with the **number of lifestyle risk factors**.\n"
+        "- **Family history** adds risk at every age.\n"
+        "- Patients with **Elevated** BP (10.7%) are a key group for prevention."
+    )
 elif page == "Data Overview":
     st.title("Data Overview")
     st.write("A summary of the patient population and how the data was prepared.")
