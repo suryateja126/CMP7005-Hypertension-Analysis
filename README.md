@@ -40,3 +40,16 @@ practice nurses.
 
 ## Tools Used
 Python, pandas, NumPy, Matplotlib, Seaborn, SciPy, Plotly, Streamlit, Git & GitHub, VS Code
+
+## 🌐 Live Application
+**Try the app here:** [Hypertension Risk Explorer](https://cmp7005-hypertension-analysis-rojcwjwsrpyv2tjfsfaukq.streamlit.app/)
+
+The app is hosted on Streamlit Community Cloud and runs directly from this repository.
+It has three pages:
+- **Home** – purpose of the tool and key patterns in the population
+- **Data Overview** – patient numbers, demographics, hypertension prevalence and data preparation notes
+- **Explore Risk Factors** – filter patients and compare hypertension rates across factors
+
+> This is an **educational decision-support tool**, not a diagnostic or prediction tool.
+>
+>  If the app has been inactive, it may show a "wake up" button. Click it and wait about 30 seconds for it to load.
