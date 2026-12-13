@@ -146,4 +146,112 @@ elif page == "Data Overview":
 
 elif page == "Explore Risk Factors":
     st.title("Explore Risk Factors")
-    st.info("Section under development.")
+    st.write("Filter the patient population, then choose a factor to see how "
+             "hypertension rates differ between groups.")
+
+    # Factors offered to users (BP variables excluded: they define hypertension)
+    CATEGORICAL_FACTORS = {
+        "Age group": "Age_Group", "Gender": "Gender",
+        "Family history": "Family_History_HTN", "Salt intake": "Salt_Intake",
+        "Physical activity": "Physical_Activity",
+        "Alcohol consumption": "Alcohol_Consumption",
+        "Smoking status": "Smoking_Status", "Stress level": "Stress_Level",
+        "BMI category": "BMI_Category", "Waist risk": "Waist_Risk",
+        "Glucose category": "Glucose_Category",
+        "Cholesterol category": "Cholesterol_Category",
+        "Lifestyle risk score": "Lifestyle_Risk_Score",
+    }
+    NUMERIC_FACTORS = {
+        "Age": "Age", "BMI": "BMI", "Waist circumference (cm)": "Waist_Circumference_cm",
+        "Sleep hours": "Sleep_Hours", "Creatinine (mg/dL)": "Creatinine_mg_dL",
+        "Fasting glucose (mg/dL)": "Fasting_Glucose_mg_dL",
+        "Cholesterol (mg/dL)": "Cholesterol_mg_dL",
+    }
+
+    # --- Filters -----------------------------------------------------------
+    with st.expander("🔎 Filter patients", expanded=True):
+        f1, f2, f3 = st.columns(3)
+        age_range = f1.slider("Age range", int(df["Age"].min()),
+                              int(df["Age"].max()) + 1, (18, 90))
+        genders = f2.multiselect("Gender", ["Female", "Male"], default=["Female", "Male"])
+        family = f3.multiselect("Family history", ["No", "Yes"], default=["No", "Yes"])
+
+    filtered = df[df["Age"].between(*age_range)
+                  & df["Gender"].isin(genders)
+                  & df["Family_History_HTN"].isin(family)]
+
+    if filtered.empty:
+        st.warning("No patients match these filters. Please widen your selection.")
+        st.stop()
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Patients selected", f"{len(filtered):,}")
+    m2.metric("Hypertension prevalence", f"{filtered['HTN_Flag'].mean() * 100:.1f}%",
+              delta=f"{(filtered['HTN_Flag'].mean() - df['HTN_Flag'].mean()) * 100:+.1f} pts vs all patients",
+              delta_color="inverse")
+    m3.metric("Median age", f"{filtered['Age'].median():.1f} years")
+
+    st.markdown("---")
+    tab1, tab2, tab3 = st.tabs(["Compare a factor", "Numeric measures", "Two factors together"])
+
+    # --- Tab 1: one categorical factor ------------------------------------
+    with tab1:
+        label = st.selectbox("Choose a factor", list(CATEGORICAL_FACTORS))
+        col = CATEGORICAL_FACTORS[label]
+        summary = (filtered.groupby(col, observed=False)
+                   .agg(Patients=("HTN_Flag", "size"), HTN_Rate=("HTN_Flag", "mean"))
+                   .reset_index())
+        summary["HTN_Rate"] = (summary["HTN_Rate"] * 100).round(1)
+        summary[col] = summary[col].astype(str)
+
+        fig = px.bar(summary, x=col, y="HTN_Rate", text="HTN_Rate",
+                     hover_data={"Patients": True},
+                     title=f"Hypertension prevalence by {label.lower()}",
+                     labels={col: label, "HTN_Rate": "% with hypertension"},
+                     color_discrete_sequence=["firebrick"])
+        fig.add_hline(y=filtered["HTN_Flag"].mean() * 100, line_dash="dash",
+                      annotation_text="Average of selected patients")
+        st.plotly_chart(fig, width="stretch")
+
+        small = summary[summary["Patients"] < 30]
+        if not small.empty:
+            st.caption(f"⚠️ Some groups have fewer than 30 patients "
+                       f"({', '.join(small[col])}), so their rates are less reliable.")
+        st.dataframe(summary.rename(columns={"HTN_Rate": "Hypertension %"}),
+                     width="stretch", hide_index=True)
+
+    # --- Tab 2: numeric variable ------------------------------------------
+    with tab2:
+        label = st.selectbox("Choose a measure", list(NUMERIC_FACTORS))
+        col = NUMERIC_FACTORS[label]
+        fig = px.box(filtered, x="Hypertension", y=col, color="Hypertension",
+                     category_orders={"Hypertension": ["No", "Yes"]},
+                     color_discrete_map={"No": "steelblue", "Yes": "firebrick"},
+                     title=f"{label} by hypertension status",
+                     labels={col: label})
+        st.plotly_chart(fig, width="stretch")
+        medians = filtered.groupby("Hypertension")[col].median()
+        if len(medians) == 2:
+            st.write(f"Median {label.lower()}: **{medians['No']:.1f}** without "
+                     f"hypertension vs **{medians['Yes']:.1f}** with hypertension.")
+
+    # --- Tab 3: two factors -----------------------------------------------
+    with tab3:
+        c1, c2 = st.columns(2)
+        row_label = c1.selectbox("Rows", list(CATEGORICAL_FACTORS), index=8)
+        col_label = c2.selectbox("Columns", list(CATEGORICAL_FACTORS), index=0)
+        if row_label == col_label:
+            st.info("Please choose two different factors.")
+        else:
+            rows, cols = CATEGORICAL_FACTORS[row_label], CATEGORICAL_FACTORS[col_label]
+            table = (filtered.groupby([rows, cols], observed=False)["HTN_Flag"]
+                     .mean().mul(100).round(1).unstack())
+            table.index = table.index.astype(str)
+            table.columns = table.columns.astype(str)
+            fig = px.imshow(table, text_auto=True, color_continuous_scale="Reds",
+                            aspect="auto", labels={"color": "% with HTN"},
+                            title=f"Hypertension % by {row_label.lower()} and {col_label.lower()}")
+            fig.update_xaxes(title=col_label)
+            fig.update_yaxes(title=row_label)
+            st.plotly_chart(fig, width="stretch")
+            st.caption("Blank cells mean no patients in that combination.")
